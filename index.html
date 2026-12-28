@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090909">
+  <meta name="description" content="Dein minimalistischer Habit Tracker – kostenlos und werbefrei.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <title>Habit — Gewohnheiten</title>
+  <style>
+    :root{color-scheme:dark;--bg:#090909;--panel:#111;--panel2:#171717;--line:#292929;--muted:#929292;--text:#f4f4f4;--accent:#fff;--ok:#fff;--danger:#ff7777}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    button,input{font:inherit}
+    button{cursor:pointer}
+    .wrap{max-width:1180px;margin:0 auto;padding:24px 20px 60px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 0 24px;border-bottom:1px solid var(--line)}
+    .brand{font-size:13px;font-weight:800;letter-spacing:.24em;text-transform:uppercase}
+    .brand span{display:inline-block;width:8px;height:8px;background:#fff;border-radius:50%;margin-right:9px}
+    .header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .sync-pill{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:7px 10px}
+    .sync-pill:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#777;margin-right:7px}
+    .sync-pill.online:before{background:#d9d9d9}
+    .btn{border:1px solid var(--line);background:#171717;color:var(--text);border-radius:10px;padding:10px 13px;font-weight:650}
+    .btn:hover{background:#222}
+    .btn.primary{background:#f4f4f4;color:#080808;border-color:#f4f4f4}
+    .btn.small{padding:7px 10px;font-size:12px}
+    .hero{display:flex;justify-content:space-between;align-items:end;gap:20px;margin:30px 0 22px}
+    h1{font-size:clamp(28px,5vw,42px);line-height:1.05;letter-spacing:-.045em;margin:0 0 8px}
+    .sub{color:var(--muted);margin:0}
+    .month-nav{display:flex;align-items:center;gap:8px}
+    .month-nav strong{min-width:145px;text-align:center;font-size:14px}
+    .icon-btn{width:38px;height:38px;border:1px solid var(--line);border-radius:10px;background:#121212;color:#fff;font-size:20px}
+    .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0}
+    .stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:17px}
+    .stat .label{font-size:12px;color:var(--muted);margin-bottom:8px}
+    .stat .value{font-size:26px;font-weight:750;letter-spacing:-.04em}
+    .stat .tiny{font-size:12px;color:var(--muted);margin-top:3px}
+    .table-shell{border:1px solid var(--line);border-radius:15px;overflow:hidden;background:var(--panel)}
+    .table-top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:17px 18px;border-bottom:1px solid var(--line)}
+    .table-top h2{font-size:15px;margin:0}
+    .table-top p{font-size:12px;color:var(--muted);margin:4px 0 0}
+    .table-scroll{overflow:auto;max-height:64vh}
+    table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%}
+    th,td{border-bottom:1px solid #222;border-right:1px solid #202020;text-align:center;padding:0}
+    thead th{position:sticky;top:0;z-index:3;background:#151515;color:#aaa;font-size:11px;font-weight:600;height:39px;min-width:34px}
+    thead th:first-child{left:0;z-index:5;min-width:205px;text-align:left;padding:0 16px}
+    tbody th{position:sticky;left:0;z-index:2;background:#111;text-align:left;padding:12px 14px;min-width:205px;max-width:240px}
+    tbody tr:last-child td,tbody tr:last-child th{border-bottom:0}
+    th.today{color:#fff;background:#202020}
+    .habit-name{display:flex;align-items:center;gap:10px;min-width:0}
+    .habit-dot{width:8px;height:8px;border:1px solid #777;border-radius:3px;flex:none}
+    .habit-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:650}
+    .habit-sub{font-size:10px;color:#777;margin-top:3px}
+    .day-cell{height:45px;min-width:34px}
+    .day-cell button{width:24px;height:24px;border:1px solid #454545;background:transparent;color:#111;border-radius:6px;padding:0;display:inline-flex;align-items:center;justify-content:center;transition:.12s}
+    .day-cell button:hover{border-color:#aaa}
+    .day-cell button.checked{background:#f4f4f4;border-color:#f4f4f4}
+    .day-cell button.checked svg{display:block}
+    .day-cell button svg{display:none;width:14px;height:14px}
+    .day-cell button:focus-visible,.btn:focus-visible,.icon-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+    .day-cell.future{opacity:.28}
+    .row-actions{display:flex;align-items:center;gap:6px}
+    .row-actions button{background:none;border:0;color:#777;font-size:15px;padding:4px}
+    .row-actions button:hover{color:#fff}
+    .empty{text-align:center;padding:45px 20px;color:var(--muted)}
+    .footer-note{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:#777;font-size:12px;margin:14px 2px}
+    .modal-backdrop{position:fixed;inset:0;background:#000b;z-index:20;display:none;align-items:center;justify-content:center;padding:16px}
+    .modal-backdrop.open{display:flex}
+    .modal{width:min(520px,100%);max-height:90vh;overflow:auto;background:#111;border:1px solid #333;border-radius:18px;padding:22px;box-shadow:0 20px 80px #0008}
+    .modal h2{font-size:20px;margin:0 0 6px}
+    .modal .desc{font-size:13px;color:var(--muted);margin:0 0 18px}
+    .field{display:block;margin:14px 0}
+    .field span{display:block;font-size:12px;color:#bbb;margin-bottom:6px}
+    .field input{width:100%;padding:12px;border:1px solid #333;background:#080808;color:#fff;border-radius:9px;outline:none}
+    .field input:focus{border-color:#aaa}
+    .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px;flex-wrap:wrap}
+    .notice{font-size:12px;color:#aaa;background:#191919;border:1px solid #303030;padding:12px;border-radius:10px;line-height:1.55}
+    .notice a{color:#fff}
+    .error{color:#ff9b9b;font-size:12px;white-space:pre-wrap;margin-top:10px}
+    .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#f2f2f2;color:#111;padding:11px 16px;border-radius:999px;font-size:13px;font-weight:650;box-shadow:0 5px 25px #0007;display:none;z-index:30;max-width:90vw}
+    .toast.show{display:block}
+    .mobile-hint{display:none}
+    @media(max-width:680px){
+      .wrap{padding:14px 10px 40px}
+      header{padding-bottom:16px}
+      .hero{display:block;margin:23px 0 16px}
+      .month-nav{margin-top:18px;justify-content:space-between}
+      .stats{gap:7px;margin:16px 0}
+      .stat{padding:12px 10px;border-radius:11px}
+      .stat .value{font-size:22px}
+      .stat .label{font-size:10px}
+      .table-top{padding:13px}
+      thead th:first-child,tbody th{min-width:160px}
+      .day-cell{min-width:32px}
+      .mobile-hint{display:block;font-size:11px;color:#777;margin:8px 2px}
+      .header-right .btn{padding:8px 10px}
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><span></span>HABIT / DAILY</div>
+    <div class="header-right">
+      <span class="sync-pill" id="syncStatus">Nur auf diesem Gerät</span>
+      <button class="btn small" id="settingsBtn">Sync &amp; Einstellungen</button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div>
+      <h1>Werde jeden Tag<br>ein Stück besser.</h1>
+      <p class="sub">Kleine Gewohnheiten. Sichtbarer Fortschritt.</p>
+    </div>
+    <div class="month-nav">
+      <button class="icon-btn" id="prevMonth" aria-label="Vorheriger Monat">‹</button>
+      <strong id="monthLabel">Dezember 2026</strong>
+      <button class="icon-btn" id="nextMonth" aria-label="Nächster Monat">›</button>
+      <button class="btn small" id="todayBtn">Heute</button>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div class="stat"><div class="label">ERLEDIGT DIESEN MONAT</div><div class="value" id="completionValue">0%</div><div class="tiny" id="completionDetail">0 von 0 Einträgen</div></div>
+    <div class="stat"><div class="label">STÄRKSTE GEWOHNHEIT</div><div class="value" id="bestValue">—</div><div class="tiny" id="bestDetail">Deine Konstanz</div></div>
+    <div class="stat"><div class="label">GEWOHNHEITEN</div><div class="value" id="habitCount">0</div><div class="tiny">Deine persönliche Liste</div></div>
+  </section>
+
+  <section class="table-shell">
+    <div class="table-top">
+      <div><h2>Monatsübersicht</h2><p>Klicke ein Kästchen an, um einen Tag abzuhaken.</p></div>
+      <button class="btn primary" id="addHabitBtn">＋ Gewohnheit</button>
+    </div>
+    <div class="table-scroll" id="tableScroll">
+      <div class="empty" id="emptyState">Noch keine Gewohnheiten.<br>Füge deine erste Gewohnheit hinzu.</div>
+      <table id="habitTable" hidden></table>
+    </div>
+  </section>
+  <div class="mobile-hint">Tipp: Wische seitlich, um alle Tage des Monats zu sehen.</div>
+  <div class="footer-note"><span>Privat by default · Keine Werbung · Keine Tracker</span><span id="saveStatus">Änderungen werden lokal gespeichert.</span></div>
+</div>
+
+<div class="modal-backdrop" id="habitModalBackdrop">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="habitModalTitle">
+    <h2 id="habitModalTitle">Gewohnheit hinzufügen</h2>
+    <p class="desc">Wähle ein Ziel, das du regelmäßig verfolgen möchtest.</p>
+    <label class="field"><span>Name der Gewohnheit</span><input id="habitNameInput" maxlength="70" placeholder="z. B. Kein Scrollen" autocomplete="off"></label>
+    <label class="field"><span>Optionaler kurzer Hinweis</span><input id="habitNoteInput" maxlength="100" placeholder="z. B. Max. 30 Minuten"></label>
+    <div class="error" id="habitError"></div>
+    <div class="modal-actions"><button class="btn" data-close="habitModalBackdrop">Abbrechen</button><button class="btn primary" id="saveHabitBtn">Speichern</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="settingsModalBackdrop">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <h2 id="settingsTitle">Synchronisierung</h2>
+    <p class="desc">Deine Daten bleiben auf diesem Gerät, bis du die optionale Cloud-Synchronisierung einrichtest.</p>
+    <div class="notice">
+      Für kostenlose Synchronisierung zwischen PC und iPhone nutzt diese App Supabase. Du brauchst ein kostenloses Supabase-Projekt und musst die Datenbank einmal einrichten. Die App verwendet E-Mail-Anmeldung und schützt Einträge pro Benutzer.<br><br>
+      <a href="https://supabase.com/" target="_blank" rel="noopener">Supabase öffnen</a> · <a href="./README.md" target="_blank">Einrichtungsanleitung</a>
+    </div>
+    <label class="field"><span>Supabase Project URL</span><input id="supabaseUrl" placeholder="https://deinprojekt.supabase.co" autocomplete="url"></label>
+    <label class="field"><span>Supabase anon / publishable key</span><input id="supabaseKey" placeholder="sb_publishable_… oder anon key" autocomplete="off"></label>
+    <div class="notice">Nur den öffentlichen anon/publishable Key verwenden. Niemals einen service_role- oder secret-Key hier eintragen. Deine Zugangsdaten werden in diesem Browser gespeichert.</div>
+    <label class="field"><span>E-Mail-Adresse für Anmeldung</span><input id="authEmail" type="email" placeholder="du@example.com" autocomplete="email"></label>
+    <div class="modal-actions" style="justify-content:space-between">
+      <button class="btn small" id="disconnectBtn">Cloud trennen</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-close="settingsModalBackdrop">Schließen</button><button class="btn primary" id="connectBtn">Verbinden / Link senden</button></div>
+    </div>
+    <div class="error" id="settingsError"></div>
+    <div class="notice" style="margin-top:14px">Nach dem Einrichten sendet Supabase dir einen Anmeldelink. Öffne ihn im selben Browser, um die Synchronisierung zu aktivieren. Für iPhone und PC musst du den Link auf beiden Geräten öffnen und dieselbe E-Mail verwenden.</div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const STORE_KEY = 'habit_daily_data_v1';
+  const CONFIG_KEY = 'habit_daily_supabase_config_v1';
+  const AUTH_EMAIL_KEY = 'habit_daily_auth_email_v1';
+  const today = new Date();
+  let viewYear = today.getFullYear(), viewMonth = today.getMonth();
+  let data = loadData();
+  let editingId = null, supabase = null, user = null, syncTimer = null, isSyncing = false;
+  const checkSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>';
+
+  function loadData(){
+    try {
+      const parsed = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+      if (Array.isArray(parsed.habits)) return parsed;
+    } catch(e) {}
+    return {habits:[], checks:{}};
+  }
+  function saveLocal(){
+    localStorage.setItem(STORE_KEY, JSON.stringify(data));
+    $('saveStatus').textContent = 'Lokal gespeichert.';
+  }
+  function uid(){return (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)+Math.random().toString(36).slice(2));}
+  function daysInMonth(y,m){return new Date(y,m+1,0).getDate();}
+  function keyFor(y,m,d){return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;}
+  function prettyMonth(y,m){return new Intl.DateTimeFormat('de-DE',{month:'long',year:'numeric'}).format(new Date(y,m,1));}
+  function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+  function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2400);}
+  function setSyncStatus(text,online=false){$('syncStatus').textContent=text;$('syncStatus').classList.toggle('online',online);}
+  function render(){
+    const table=$('habitTable'), empty=$('emptyState'), days=daysInMonth(viewYear,viewMonth);
+    $('monthLabel').textContent=prettyMonth(viewYear,viewMonth);
+    empty.hidden=data.habits.length>0; table.hidden=data.habits.length===0;
+    let html='<thead><tr><th>GEWOHNHEIT</th>';
+    for(let d=1;d<=days;d++){
+      const dt=new Date(viewYear,viewMonth,d), isToday=dt.toDateString()===today.toDateString();
+      const wd=new Intl.DateTimeFormat('de-DE',{weekday:'short'}).format(dt).replace('.','');
+      html+=`<th class="${isToday?'today':''}" title="${wd}, ${d}.">${d}<br><span style="font-size:9px;font-weight:400">${wd}</span></th>`;
+    }
+    html+='</tr></thead><tbody>';
+    for(const habit of data.habits){
+      html+=`<tr><th><div class="habit-name"><span class="habit-dot"></span><div style="min-width:0;flex:1"><div class="habit-title" title="${esc(habit.name)}">${esc(habit.name)}</div>${habit.note?`<div class="habit-sub">${esc(habit.note)}</div>`:''}</div><span class="row-actions"><button data-edit="${habit.id}" title="Umbenennen" aria-label="Umbenennen">···</button></span></div></th>`;
+      for(let d=1;d<=days;d++){
+        const key=keyFor(viewYear,viewMonth,d), checked=!!(data.checks[habit.id]&&data.checks[habit.id][key]);
+        const future=new Date(viewYear,viewMonth,d)>today && !(viewYear===today.getFullYear()&&viewMonth===today.getMonth());
+        html+=`<td class="day-cell ${future?'future':''}"><button class="${checked?'checked':''}" data-toggle="${habit.id}" data-date="${key}" aria-label="${esc(habit.name)}, ${d}. ${prettyMonth(viewYear,viewMonth)}: ${checked?'erledigt':'nicht erledigt'}" aria-pressed="${checked}">${checkSvg}</button></td>`;
+      }
+      html+='</tr>';
+    }
+    html+='</tbody>'; table.innerHTML=html;
+    table.querySelectorAll('[data-toggle]').forEach(btn=>btn.addEventListener('click',()=>toggleCheck(btn.dataset.toggle,btn.dataset.date)));
+    table.querySelectorAll('[data-edit]').forEach(btn=>btn.addEventListener('click',()=>editHabit(btn.dataset.edit)));
+    updateStats();
+  }
+  function updateStats(){
+    let total=0,done=0,best=null;
+    const days=daysInMonth(viewYear,viewMonth);
+    for(const h of data.habits){
+      let hDone=0;
+      for(let d=1;d<=days;d++){const k=keyFor(viewYear,viewMonth,d);if(data.checks[h.id]&&data.checks[h.id][k])hDone++;}
+      total+=days;done+=hDone;
+      if(!best||hDone>best.done)best={name:h.name,done:hDone};
+    }
+    $('completionValue').textContent=total?Math.round(done/total*100)+'%':'0%';
+    $('completionDetail').textContent=`${done} von ${total} möglichen Einträgen`;
+    $('bestValue').textContent=best?(best.name.length>14?best.name.slice(0,13)+'…':best.name):'—';
+    $('bestDetail').textContent=best?`${best.done} von ${days} Tagen abgehakt`:'Deine Konstanz';
+    $('habitCount').textContent=data.habits.length;
+  }
+  function toggleCheck(id,date){
+    if(!data.checks[id])data.checks[id]={};
+    if(data.checks[id][date])delete data.checks[id][date];else data.checks[id][date]=true;
+    saveLocal();render();queueSync();
+  }
+  function openModal(id){$(id).classList.add('open');}
+  function closeModal(id){$(id).classList.remove('open');}
+  function editHabit(id){
+    const h=data.habits.find(x=>x.id===id);if(!h)return;
+    editingId=id;$('habitModalTitle').textContent='Gewohnheit bearbeiten';$('habitNameInput').value=h.name;$('habitNoteInput').value=h.note||'';
+    $('habitError').textContent='';
+    if(!document.getElementById('deleteHabitBtn')){
+      const b=document.createElement('button');b.id='deleteHabitBtn';b.className='btn';b.textContent='Löschen';b.style.marginRight='auto';
+      b.addEventListener('click',deleteEditingHabit);$('habitModalBackdrop').querySelector('.modal-actions').prepend(b);
+    }
+    openModal('habitModalBackdrop');$('habitNameInput').focus();
+  }
+  function deleteEditingHabit(){
+    const h=data.habits.find(x=>x.id===editingId);if(!h)return;
+    if(!confirm(`„${h.name}“ wirklich löschen? Alle dazu gespeicherten Kreuze werden entfernt.`))return;
+    data.habits=data.habits.filter(x=>x.id!==editingId);delete data.checks[editingId];
+    saveLocal();closeModal('habitModalBackdrop');editingId=null;render();queueSync();toast('Gewohnheit gelöscht.');
+  }
+  function resetHabitModal(){
+    editingId=null;$('habitModalTitle').textContent='Gewohnheit hinzufügen';$('habitNameInput').value='';$('habitNoteInput').value='';$('habitError').textContent='';
+    const b=$('deleteHabitBtn');if(b)b.remove();
+  }
+  $('addHabitBtn').addEventListener('click',()=>{resetHabitModal();openModal('habitModalBackdrop');$('habitNameInput').focus();});
+  $('saveHabitBtn').addEventListener('click',()=>{
+    const name=$('habitNameInput').value.trim(),note=$('habitNoteInput').value.trim();
+    if(!name){$('habitError').textContent='Bitte gib deiner Gewohnheit einen Namen.';return;}
+    if(editingId){const h=data.habits.find(x=>x.id===editingId);if(h){h.name=name;h.note=note;}}
+    else data.habits.push({id:uid(),name,note,createdAt:new Date().toISOString()});
+    saveLocal();closeModal('habitModalBackdrop');resetHabitModal();render();queueSync();toast('Gespeichert.');
+  });
+  document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>closeModal(b.dataset.close)));
+  ['habitModalBackdrop','settingsModalBackdrop'].forEach(id=>$(id).addEventListener('click',e=>{if(e.target.id===id)closeModal(id);}));
+  $('prevMonth').addEventListener('click',()=>{viewMonth--;if(viewMonth<0){viewMonth=11;viewYear--;}render();});
+  $('nextMonth').addEventListener('click',()=>{viewMonth++;if(viewMonth>11){viewMonth=0;viewYear++;}render();});
+  $('todayBtn').addEventListener('click',()=>{viewYear=today.getFullYear();viewMonth=today.getMonth();render();});
+
+  function readConfig(){try{return JSON.parse(localStorage.getItem(CONFIG_KEY)||'{}')}catch(e){return {}}}
+  function fillConfig(){
+    const c=readConfig();$('supabaseUrl').value=c.url||'';$('supabaseKey').value=c.key||'';$('authEmail').value=localStorage.getItem(AUTH_EMAIL_KEY)||'';
+  }
+  function initSupabase(){
+    const c=readConfig();
+    if(!c.url||!c.key||!window.supabase){supabase=null;return;}
+    try{
+      supabase=window.supabase.createClient(c.url,c.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+      supabase.auth.onAuthStateChange((event,session)=>{
+        user=session?.user||null;
+        if(user){setSyncStatus('Cloud verbunden',true);loadCloud();}
+        else setSyncStatus('Nicht angemeldet',false);
+      });
+      supabase.auth.getSession().then(({data:sd,error})=>{
+        if(error)throw error;
+        user=sd.session?.user||null;
+        if(user){setSyncStatus('Cloud verbunden',true);loadCloud();}
+        else setSyncStatus('Link per E-Mail nötig',false);
+      }).catch(e=>{setSyncStatus('Sync nicht verfügbar');console.error(e);});
+    }catch(e){console.error(e);setSyncStatus('Sync nicht verfügbar');}
+  }
+  async function connect(){
+    $('settingsError').textContent='';
+    const url=$('supabaseUrl').value.trim().replace(/\/$/,''),key=$('supabaseKey').value.trim(),email=$('authEmail').value.trim();
+    if(!/^https:\/\/.+\.supabase\.co$/.test(url)){ $('settingsError').textContent='Bitte eine gültige Supabase Project URL eingeben (https://…supabase.co).';return; }
+    if(!key){$('settingsError').textContent='Bitte den öffentlichen anon/publishable Key eingeben.';return;}
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){$('settingsError').textContent='Bitte eine gültige E-Mail-Adresse eingeben.';return;}
+    localStorage.setItem(CONFIG_KEY,JSON.stringify({url,key}));localStorage.setItem(AUTH_EMAIL_KEY,email);
+    initSupabase();
+    if(!supabase){$('settingsError').textContent='Supabase konnte nicht initialisiert werden.';return;}
+    const redirectTo=location.href.split('#')[0].split('?')[0];
+    const {error}=await supabase.auth.signInWithOtp({email,options:{emailRedirectTo:redirectTo}});
+    if(error){$('settingsError').textContent=error.message;return;}
+    $('settingsError').textContent='Anmeldelink gesendet. Öffne die E-Mail und klicke den Link auf diesem Gerät. Prüfe ggf. den Spam-Ordner.';
+    toast('Anmeldelink wurde angefordert.');
+  }
+  async function loadCloud(){
+    if(!supabase||!user||isSyncing)return;
+    isSyncing=true;setSyncStatus('Synchronisiere…');
+    try{
+      const {data:rows,error}=await supabase.from('habit_tracker_data').select('payload,updated_at').eq('user_id',user.id).limit(1);
+      if(error)throw error;
+      if(rows&&rows.length){
+        const cloud=rows[0].payload;
+        const localRaw=localStorage.getItem(STORE_KEY);
+        const localHasData=data.habits.length>0||Object.keys(data.checks||{}).length>0;
+        if(!localHasData&&cloud){data=cloud;saveLocal();}
+        else if(cloud && localRaw && rows[0].updated_at){
+          // Merge by habit ID and check date to avoid discarding entries from either device.
+          data=mergeData(cloud,data);saveLocal();
+          await pushCloud();
+        }
+      } else {
+        await pushCloud();
+      }
+      setSyncStatus('Cloud verbunden',true);render();$('saveStatus').textContent='Mit Cloud synchronisiert.';
+    }catch(e){console.error(e);setSyncStatus('Sync-Fehler');$('saveStatus').textContent='Cloud-Sync fehlgeschlagen: '+e.message;}
+    finally{isSyncing=false;}
+  }
+  function mergeData(a,b){
+    const habits=[...(a.habits||[])],ids=new Set(habits.map(h=>h.id));
+    for(const h of (b.habits||[]))if(!ids.has(h.id)){habits.push(h);ids.add(h.id);}
+    const checks={};
+    for(const src of [a.checks||{},b.checks||{}])for(const id of Object.keys(src)){
+      checks[id]={...(checks[id]||{}),...(src[id]||{})};
+    }
+    // Preserve deletions by taking union here; explicit deletion sync is handled by the latest saved payload.
+    return {habits,checks};
+  }
+  async function pushCloud(){
+    if(!supabase||!user)return;
+    const payload=JSON.parse(JSON.stringify(data));
+    const {error}=await supabase.from('habit_tracker_data').upsert({user_id:user.id,payload,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+    if(error)throw error;
+  }
+  function queueSync(){
+    if(!supabase||!user)return;
+    clearTimeout(syncTimer);
+    syncTimer=setTimeout(async()=>{
+      try{await pushCloud();setSyncStatus('Cloud verbunden',true);$('saveStatus').textContent='Mit Cloud synchronisiert.';}
+      catch(e){setSyncStatus('Sync-Fehler');$('saveStatus').textContent='Lokal gespeichert · Cloud-Fehler';console.error(e);}
+    },650);
+  }
+  $('settingsBtn').addEventListener('click',()=>{fillConfig();$('settingsError').textContent='';openModal('settingsModalBackdrop');});
+  $('connectBtn').addEventListener('click',connect);
+  $('disconnectBtn').addEventListener('click',async()=>{
+    try{if(supabase)await supabase.auth.signOut();}catch(e){}
+    localStorage.removeItem(CONFIG_KEY);localStorage.removeItem(AUTH_EMAIL_KEY);supabase=null;user=null;
+    setSyncStatus('Nur auf diesem Gerät');$('saveStatus').textContent='Änderungen werden lokal gespeichert.';$('settingsError').textContent='Cloud-Verbindung getrennt. Lokale Daten bleiben erhalten.';fillConfig();
+  });
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&supabase&&user)loadCloud();});
+  if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(console.warn);
+  render();fillConfig();initSupabase();
+})();
+</script>
+</body>
+</html>
