@@ -275,6 +275,11 @@
     <label class="field"><span>Supabase anon / publishable key</span><input id="supabaseKey" placeholder="sb_publishable_… oder anon key" autocomplete="off"></label>
     <div class="notice">Nur den öffentlichen anon/publishable Key verwenden. Niemals einen service_role- oder secret-Key hier eintragen. Deine Zugangsdaten werden in diesem Browser gespeichert.</div>
     <label class="field"><span>E-Mail-Adresse für Anmeldung</span><input id="authEmail" type="email" placeholder="du@example.com" autocomplete="email"></label>
+    <label class="field">
+  <span>Alternativer Anmeldelink für diese App</span>
+  <input id="magicLinkInput" type="url" placeholder="Kopierten E-Mail-Anmeldelink hier einfügen" autocomplete="off">
+</label>
+<button class="btn" id="verifyMagicLinkBtn" type="button">Anmeldelink in dieser App bestätigen</button>
     <div class="modal-actions" style="justify-content:space-between">
       <button class="btn small" id="disconnectBtn">Cloud trennen</button>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-close="settingsModalBackdrop">Schließen</button><button class="btn primary" id="connectBtn">Verbinden / Link senden</button></div>
@@ -434,6 +439,53 @@
     $('settingsError').textContent='Anmeldelink gesendet. Öffne die E-Mail und klicke den Link auf diesem Gerät. Prüfe ggf. den Spam-Ordner.';
     toast('Anmeldelink wurde angefordert.');
   }
+  async function verifyMagicLink() {
+  const input = document.getElementById('magicLinkInput');
+  const errorBox = document.getElementById('settingsError');
+  const rawLink = input.value.trim();
+
+  errorBox.textContent = '';
+
+  if (!rawLink) {
+    errorBox.textContent = 'Bitte füge zuerst den Anmeldelink aus deiner E-Mail ein.';
+    return;
+  }
+
+  try {
+    const linkUrl = new URL(rawLink);
+    const tokenHash = linkUrl.searchParams.get('token_hash')
+      || linkUrl.searchParams.get('token');
+    const type = linkUrl.searchParams.get('type');
+
+    if (!tokenHash || !type || !linkUrl.hostname.endsWith('supabase.co')) {
+      throw new Error('Der Link sieht nicht wie ein gültiger Supabase-Anmeldelink aus.');
+    }
+
+    if (!supabase) initSupabase();
+
+    if (!supabase) {
+      throw new Error('Supabase ist noch nicht eingerichtet.');
+    }
+
+    const { data, error } = await supabase.auth.verifyOtp({
+      token_hash: tokenHash,
+      type: type
+    });
+
+    if (error) throw error;
+
+    if (data.session) {
+      errorBox.textContent = 'Anmeldung erfolgreich! Die App ist jetzt verbunden.';
+      input.value = '';
+      await loadCloud();
+    } else {
+      errorBox.textContent = 'Keine Sitzung erhalten. Bitte prüfe den Link.';
+    }
+  } catch (error) {
+    errorBox.textContent = 'Anmeldung fehlgeschlagen: ' + error.message;
+  }
+}
+  document.getElementById('verifyMagicLinkBtn').addEventListener('click', verifyMagicLink);
   async function loadCloud(){
     if(!supabase||!user||isSyncing)return;
     isSyncing=true;setSyncStatus('Synchronisiere…');
